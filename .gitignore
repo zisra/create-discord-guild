@@ -1,2 +1,9 @@
 .env
-node_modules
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/
+*.tgz
+*.tsbuildinfo
+.DS_Store
