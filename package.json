@@ -1,31 +1,41 @@
 {
-	"name": "create-discord-guild",
-	"version": "1.1.4",
-	"description": "CLI app to create a Discord guild using a bot account and giving yourself admin",
-	"main": "./lib/index.js",
-	"type": "module",
-	"bin": {
-		"create-discord-guild": "./lib/index.js"
-	},
-	"scripts": {
-		"start": "node --no-warnings ."
-	},
-	"author": "",
-	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/zisra/create-discord-guild.git"
-	},
-	"bugs": {
-		"url": "https://github.com/zisra/create-discord-guild/issues"
-	},
-	"homepage": "https://github.com/zisra/create-discord-guild#readme",
-	"dependencies": {
-		"commander": "^10.0.0",
-		"ws": "^8.13.0"
-	},
-	"optionalDependencies": {
-		"node-fetch": "^3.3.1"
-	},
-	"packageManager": "pnpm@12.26.0"
+  "name": "create-discord-guild",
+  "version": "1.1.4",
+  "description": "CLI app to create a Discord guild using a bot account and giving yourself admin",
+  "main": "./lib/index.js",
+  "type": "module",
+  "bin": {
+    "create-discord-guild": "./lib/index.js"
+  },
+  "scripts": {
+    "start": "node --no-warnings .",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "test": "node --test test/*.test.ts"
+  },
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zisra/create-discord-guild.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zisra/create-discord-guild/issues"
+  },
+  "homepage": "https://github.com/zisra/create-discord-guild#readme",
+  "dependencies": {
+    "commander": "^10.0.0",
+    "ws": "^8.13.0"
+  },
+  "optionalDependencies": {
+    "node-fetch": "^3.3.1"
+  },
+  "packageManager": "pnpm@12.26.0",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
 }
