@@ -1,19 +1,17 @@
 {
   "name": "create-discord-guild",
   "version": "1.1.4",
-  "description": "CLI app to create a Discord guild using a bot account and giving yourself admin",
-  "main": "./lib/index.js",
+  "description": "Set up administrator roles and single-use invites in an existing Discord server",
   "type": "module",
   "bin": {
-    "create-discord-guild": "./lib/index.js"
+    "create-discord-guild": "./dist/cli.js"
   },
   "scripts": {
-    "start": "node --no-warnings .",
-    "build": "tsc -p tsconfig.build.json",
+    "start": "node src/cli.ts",
+    "build": "tsc -p tsconfig.build.json && node --input-type=module -e \"import { chmodSync } from 'node:fs'; chmodSync('dist/cli.js', 0o755)\"",
     "typecheck": "tsc",
     "test": "node --test test/*.test.ts"
   },
-  "author": "",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -23,13 +21,6 @@
     "url": "https://github.com/zisra/create-discord-guild/issues"
   },
   "homepage": "https://github.com/zisra/create-discord-guild#readme",
-  "dependencies": {
-    "commander": "^10.0.0",
-    "ws": "^8.13.0"
-  },
-  "optionalDependencies": {
-    "node-fetch": "^3.3.1"
-  },
   "packageManager": "pnpm@12.26.0",
   "devDependencies": {
     "@types/node": "^22.20.8",
@@ -37,5 +28,8 @@
   },
   "engines": {
     "node": ">=22.18.0"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }
