@@ -7,6 +7,8 @@ Grant an administrator role in a server where your bot is installed.
   -g, --guild-id <id>               Existing server (required)
   -n, --guild-name <name>           Require an exact server name match
   -i, --owner-id <id>               Recipient (default: server owner)
+      --channel-id <id>             Text channel for a one-use invite
+      --timeout <seconds>           Join deadline and invite lifetime (default: 300)
   -t, --bot-token <token>           Override DISCORD_BOT_TOKEN
   -r, --admin-role-name <name>      Role name (default: Admin)
   -c, --admin-role-color <hex>      Six hexadecimal digits (default: #99AAB5)
@@ -38,6 +40,8 @@ export function parseOptions(args: string[], envToken?: string) {
       'guild-id': { type: 'string', short: 'g' },
       'guild-name': { type: 'string', short: 'n' },
       'owner-id': { type: 'string', short: 'i' },
+      'channel-id': { type: 'string' },
+      timeout: { type: 'string', default: '300' },
       'bot-token': { type: 'string', short: 't' },
       'admin-role-name': { type: 'string', short: 'r' },
       'admin-role-color': { type: 'string', short: 'c' },
@@ -52,6 +56,11 @@ export function parseOptions(args: string[], envToken?: string) {
 
   const guildId = snowflake(values['guild-id'], 'guild-id');
   const ownerId = values['owner-id'];
+  const channelId = values['channel-id'];
+  const timeout = Number(values.timeout);
+  if (!/^\d+$/.test(values.timeout) || timeout < 1 || timeout > 604800) {
+    throw new Error('Use a --timeout between 1 and 604800 seconds.');
+  }
   const name = (values['admin-role-name'] ?? 'Admin').trim();
   const color = values['admin-role-color'] ?? '#99AAB5';
   if (!name || name.length > 100) throw new Error('Use a role name of 1–100 characters.');
@@ -65,6 +74,8 @@ export function parseOptions(args: string[], envToken?: string) {
     token,
     plan: {
       guildId,
+      channelId: channelId === undefined ? undefined : snowflake(channelId, 'channel-id'),
+      timeout,
       guildName: values['guild-name'],
       ownerId: ownerId === undefined ? undefined : snowflake(ownerId, 'owner-id'),
       role: {

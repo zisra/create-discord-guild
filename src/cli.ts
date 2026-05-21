@@ -9,7 +9,9 @@ async function main() {
   if (options.action === 'help') return console.log(help);
   if (options.action === 'version') return console.log(version);
 
-  const result = await setup(options.plan, discord(options.token));
+  const result = await setup(options.plan, discord(options.token), (url) => {
+    console.error(`Single-use invite: ${url} (waiting up to ${options.plan.timeout}s)`);
+  });
   console.log(`Granted role ${result.roleId} to ${result.ownerId} in server ${result.guildId}.`);
 }
 

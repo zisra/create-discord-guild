@@ -1,4 +1,5 @@
-import type { Request } from './discord.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { DiscordError, type Request } from './discord.ts';
 import type { Plan } from './options.ts';
 
 interface Guild {
@@ -12,7 +13,49 @@ interface Member {
   roles: string[];
 }
 
-export async function setup(plan: Plan, request: Request) {
+interface Channel {
+  id: string;
+  type: number;
+}
+
+async function lookup(request: Request, path: string, signal?: AbortSignal) {
+  try {
+    return await request<Member>('GET', path, undefined, signal);
+  } catch (error) {
+    // Only Discord's Unknown Member means we should issue an invite.
+    if (error instanceof DiscordError && error.code === 10007) return undefined;
+    throw error;
+  }
+}
+
+async function invite(plan: Plan, request: Request) {
+  const channels = await request<Channel[]>('GET', `/guilds/${plan.guildId}/channels`);
+  const channel = channels.find(c => c.type === 0 && (!plan.channelId || c.id === plan.channelId));
+  if (!channel) throw new Error('No matching text channel in this server. Check --channel-id.');
+
+  const result = await request<{ code: string }>('POST', `/channels/${channel.id}/invites`, {
+    max_age: plan.timeout,
+    max_uses: 1,
+    unique: true,
+  });
+  return `https://discord.gg/${result.code}`;
+}
+
+async function waitForMember(request: Request, path: string, seconds: number) {
+  const signal = AbortSignal.timeout(seconds * 1000);
+  try {
+    while (true) {
+      const member = await lookup(request, path, signal);
+      if (member) return member;
+      await sleep(3000, undefined, { signal });
+    }
+  } catch (error) {
+    if (signal.aborted) throw new Error(`Member did not join within ${seconds} seconds.`);
+    throw error;
+  }
+}
+
+export async function setup(plan: Plan, request: Request, showInvite: (url: string) => void) {
   const path = `/guilds/${plan.guildId}`;
   const guild = await request<Guild>('GET', path);
   if (guild.id !== plan.guildId || (plan.guildName !== undefined && guild.name !== plan.guildName)) {
@@ -21,7 +64,11 @@ export async function setup(plan: Plan, request: Request) {
 
   const ownerId = plan.ownerId ?? guild.owner_id;
   const memberPath = `${path}/members/${ownerId}`;
-  const member = await request<Member>('GET', memberPath);
+  let member = await lookup(request, memberPath);
+  if (!member) {
+    showInvite(await invite(plan, request));
+    member = await waitForMember(request, memberPath, plan.timeout);
+  }
   if (member.user.id !== ownerId) throw new Error('Unexpected member returned by Discord.');
 
   const role = await request<{ id: string }>('POST', `${path}/roles`, plan.role);
