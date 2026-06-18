@@ -12,7 +12,7 @@ async function main() {
   const result = await setup(options.plan, discord(options.token), (url) => {
     console.error(`Single-use invite: ${url} (waiting up to ${options.plan.timeout}s)`);
   });
-  console.log(`Granted role ${result.roleId} to ${result.ownerId} in server ${result.guildId}.`);
+  console.log(`Member ${result.ownerId} ${result.assigned ? 'received' : 'already has'} role ${result.roleId} in server ${result.guildId}.`);
 }
 
 try {

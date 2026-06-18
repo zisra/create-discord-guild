@@ -7,7 +7,7 @@ import { setup } from '../src/setup.ts';
 const guildId = '111111111111111111';
 const ownerId = '222222222222222222';
 const roleId = '333333333333333333';
-const guild = { id: guildId, owner_id: ownerId, name: 'Example' };
+const guild = { id: guildId, owner_id: ownerId, name: 'Example', roles: [] };
 const member = { user: { id: ownerId }, roles: [] };
 
 function plan(...args: string[]) {
@@ -63,4 +63,27 @@ test('rejects voice channels and never sends an invite outside this server', asy
   const { calls, request } = mock(guild, absent(), [{ type: 2, id: '444444444444444444' }]);
   await assert.rejects(setup(plan(), request, assert.fail), /text channel/);
   assert.ok(calls.every(call => call.startsWith('GET')));
+});
+
+const admin = { id: roleId, name: 'Admin', permissions: '8', managed: false };
+
+test('reusing an assigned administrator role performs no writes', async () => {
+  const { calls, request } = mock({ ...guild, roles: [admin] }, { ...member, roles: [roleId] });
+  const result = await setup(plan('--admin-role-id', roleId), request, assert.fail);
+  assert.equal(result.assigned, false);
+  assert.equal(calls.length, 2);
+});
+
+test('rejects name collisions and unsuitable roles before creating invites', async () => {
+  for (const role of [admin, { ...admin, managed: true }, { ...admin, permissions: '0' }]) {
+    const { calls, request } = mock({ ...guild, roles: [role] });
+    const args = role === admin ? [] : ['--admin-role-id', roleId];
+    await assert.rejects(setup(plan(...args), request, assert.fail), /[Rr]ole/);
+    assert.equal(calls.length, 1);
+  }
+});
+
+test('reports the created role ID if assignment fails', async () => {
+  const { request } = mock(guild, member, admin, new Response(null, { status: 403 }));
+  await assert.rejects(setup(plan(), request, assert.fail), new RegExp('--admin-role-id ' + roleId));
 });

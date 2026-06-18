@@ -10,6 +10,7 @@ Grant an administrator role in a server where your bot is installed.
       --channel-id <id>             Text channel for a one-use invite
       --timeout <seconds>           Join deadline and invite lifetime (default: 300)
   -t, --bot-token <token>           Override DISCORD_BOT_TOKEN
+      --admin-role-id <id>          Reuse an existing administrator role
   -r, --admin-role-name <name>      Role name (default: Admin)
   -c, --admin-role-color <hex>      Six hexadecimal digits (default: #99AAB5)
   -e, --admin-role-emoji <emoji>    Unicode role icon
@@ -43,6 +44,7 @@ export function parseOptions(args: string[], envToken?: string) {
       'channel-id': { type: 'string' },
       timeout: { type: 'string', default: '300' },
       'bot-token': { type: 'string', short: 't' },
+      'admin-role-id': { type: 'string' },
       'admin-role-name': { type: 'string', short: 'r' },
       'admin-role-color': { type: 'string', short: 'c' },
       'admin-role-emoji': { type: 'string', short: 'e' },
@@ -61,6 +63,10 @@ export function parseOptions(args: string[], envToken?: string) {
   if (!/^\d+$/.test(values.timeout) || timeout < 1 || timeout > 604800) {
     throw new Error('Use a --timeout between 1 and 604800 seconds.');
   }
+  const roleId = values['admin-role-id'];
+  if (roleId && Object.keys(values).some(key => key.startsWith('admin-role-') && key !== 'admin-role-id')) {
+    throw new Error('Role customization cannot be combined with --admin-role-id.');
+  }
   const name = (values['admin-role-name'] ?? 'Admin').trim();
   const color = values['admin-role-color'] ?? '#99AAB5';
   if (!name || name.length > 100) throw new Error('Use a role name of 1–100 characters.');
@@ -78,7 +84,7 @@ export function parseOptions(args: string[], envToken?: string) {
       timeout,
       guildName: values['guild-name'],
       ownerId: ownerId === undefined ? undefined : snowflake(ownerId, 'owner-id'),
-      role: {
+      role: roleId !== undefined ? { id: snowflake(roleId, 'admin-role-id') } : {
         name,
         permissions: '8',
         colors: { primary_color: Number.parseInt(color.replace('#', ''), 16) },

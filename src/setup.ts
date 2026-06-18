@@ -2,7 +2,15 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { DiscordError, type Request } from './discord.ts';
 import type { Plan } from './options.ts';
 
+interface Role {
+  id: string;
+  name: string;
+  managed: boolean;
+  permissions: string;
+}
+
 interface Guild {
+  roles: Role[];
   id: string;
   name: string;
   owner_id: string;
@@ -55,6 +63,17 @@ async function waitForMember(request: Request, path: string, seconds: number) {
   }
 }
 
+function checkRole(guild: Guild, role: Plan['role']) {
+  if (role.id) {
+    const match = guild.roles.find(r => r.id === role.id);
+    if (!match || match.managed || match.id === guild.id || !(BigInt(match.permissions) & 8n)) {
+      throw new Error('Choose an unmanaged administrator role in this server.');
+    }
+  } else if (guild.roles.some(r => r.name === role.name)) {
+    throw new Error('Role name already exists. Set --admin-role-id to reuse it or choose another name.');
+  }
+}
+
 export async function setup(plan: Plan, request: Request, showInvite: (url: string) => void) {
   const path = `/guilds/${plan.guildId}`;
   const guild = await request<Guild>('GET', path);
@@ -62,6 +81,7 @@ export async function setup(plan: Plan, request: Request, showInvite: (url: stri
     throw new Error('Server does not match the requested ID and name.');
   }
 
+  checkRole(guild, plan.role);
   const ownerId = plan.ownerId ?? guild.owner_id;
   const memberPath = `${path}/members/${ownerId}`;
   let member = await lookup(request, memberPath);
@@ -71,7 +91,15 @@ export async function setup(plan: Plan, request: Request, showInvite: (url: stri
   }
   if (member.user.id !== ownerId) throw new Error('Unexpected member returned by Discord.');
 
-  const role = await request<{ id: string }>('POST', `${path}/roles`, plan.role);
-  await request<void>('PUT', `${memberPath}/roles/${role.id}`);
-  return { guildId: guild.id, ownerId, roleId: role.id };
+  const roleId = plan.role.id ?? (await request<Role>('POST', `${path}/roles`, plan.role)).id;
+  const assigned = !member.roles.includes(roleId);
+  if (assigned) {
+    try {
+      await request<void>('PUT', `${memberPath}/roles/${roleId}`);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Assignment failed.';
+      throw new Error(`${reason} Retry with --admin-role-id ${roleId} and no styling flags.`);
+    }
+  }
+  return { guildId: guild.id, ownerId, roleId, assigned };
 }

@@ -8,6 +8,7 @@ test('parses role settings and keeps the token outside the plan', () => {
   const result = parseOptions([...guild, '-h', 'false', '-m', 'true', '-c', '#fF0000'], 'secret');
   assert.equal(result.action, 'setup');
   assert.equal(result.token, 'secret');
+  assert.ok('name' in result.plan.role);
   assert.equal(result.plan.role.hoist, false);
   assert.equal(result.plan.role.mentionable, true);
   assert.equal(result.plan.role.colors.primary_color, 0xff0000);
