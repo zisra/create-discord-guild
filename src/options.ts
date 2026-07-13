@@ -16,6 +16,7 @@ Grant an administrator role in a server where your bot is installed.
   -e, --admin-role-emoji <emoji>    Unicode role icon
   -h, --admin-role-hoist <bool>     Separate member group (true/false)
   -m, --admin-role-mentionable <bool>  Allow mentions (true/false)
+      --dry-run                     Preview locally without a token
       --help                        Show help
   -V, --version                     Show version`;
 
@@ -36,6 +37,7 @@ export function parseOptions(args: string[], envToken?: string) {
   const { values } = parseArgs({
     args,
     options: {
+      'dry-run': { type: 'boolean' },
       help: { type: 'boolean' },
       version: { type: 'boolean', short: 'V' },
       'guild-id': { type: 'string', short: 'g' },
@@ -72,28 +74,26 @@ export function parseOptions(args: string[], envToken?: string) {
   if (!name || name.length > 100) throw new Error('Use a role name of 1–100 characters.');
   if (!/^#?[\da-f]{6}$/i.test(color)) throw new Error('Use a role color like #99AAB5.');
 
-  const token = (values['bot-token'] ?? envToken)?.trim();
-  if (!token) throw new Error('Set DISCORD_BOT_TOKEN or supply --bot-token.');
-
-  return {
-    action: 'setup' as const,
-    token,
-    plan: {
-      guildId,
-      channelId: channelId === undefined ? undefined : snowflake(channelId, 'channel-id'),
-      timeout,
-      guildName: values['guild-name'],
-      ownerId: ownerId === undefined ? undefined : snowflake(ownerId, 'owner-id'),
-      role: roleId !== undefined ? { id: snowflake(roleId, 'admin-role-id') } : {
-        name,
-        permissions: '8',
-        colors: { primary_color: Number.parseInt(color.replace('#', ''), 16) },
-        unicode_emoji: values['admin-role-emoji'],
-        hoist: boolean(values['admin-role-hoist'], 'admin-role-hoist'),
-        mentionable: boolean(values['admin-role-mentionable'], 'admin-role-mentionable'),
-      },
+  const plan = {
+    guildId,
+    channelId: channelId === undefined ? undefined : snowflake(channelId, 'channel-id'),
+    timeout,
+    guildName: values['guild-name'],
+    ownerId: ownerId === undefined ? undefined : snowflake(ownerId, 'owner-id'),
+    role: roleId !== undefined ? { id: snowflake(roleId, 'admin-role-id') } : {
+      name,
+      permissions: '8',
+      colors: { primary_color: Number.parseInt(color.replace('#', ''), 16) },
+      unicode_emoji: values['admin-role-emoji'],
+      hoist: boolean(values['admin-role-hoist'], 'admin-role-hoist'),
+      mentionable: boolean(values['admin-role-mentionable'], 'admin-role-mentionable'),
     },
   };
+
+  if (values['dry-run']) return { action: 'preview' as const, plan };
+  const token = (values['bot-token'] ?? envToken)?.trim();
+  if (!token) throw new Error('Set DISCORD_BOT_TOKEN or supply --bot-token.');
+  return { action: 'setup' as const, token, plan };
 }
 
 export type Plan = Extract<ReturnType<typeof parseOptions>, { action: 'setup' }>['plan'];

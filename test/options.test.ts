@@ -22,3 +22,11 @@ test('rejects invalid inputs before setup', () => {
   }
   assert.throws(() => parseOptions(guild), /DISCORD_BOT_TOKEN/);
 });
+
+test('preview never needs or returns a token', () => {
+  const args = [...guild, '--dry-run'];
+  const preview = parseOptions(args);
+  assert.equal(preview.action, 'preview');
+  assert.deepEqual(parseOptions(args, 'secret'), preview);
+  assert.throws(() => parseOptions([...args, '--timeout', '0']), /timeout/);
+});
