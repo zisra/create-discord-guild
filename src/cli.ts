@@ -10,6 +10,7 @@ async function main() {
   if (options.action === 'version') return console.log(version);
 
   if (options.action === 'preview') {
+    if (options.json) return console.log(JSON.stringify({ dryRun: true, ...options.plan }));
     const { guildId, guildName, ownerId, role, channelId, timeout } = options.plan;
     console.log('Dry run. No Discord requests will be made.');
     console.log(`Server: ${guildId}${guildName ? ` (${guildName})` : ''}`);
@@ -22,6 +23,7 @@ async function main() {
   const result = await setup(options.plan, discord(options.token), (url) => {
     console.error(`Single-use invite: ${url} (waiting up to ${options.plan.timeout}s)`);
   });
+  if (options.json) return console.log(JSON.stringify(result));
   console.log(`Member ${result.ownerId} ${result.assigned ? 'received' : 'already has'} role ${result.roleId} in server ${result.guildId}.`);
 }
 

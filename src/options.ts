@@ -16,6 +16,7 @@ Grant an administrator role in a server where your bot is installed.
   -e, --admin-role-emoji <emoji>    Unicode role icon
   -h, --admin-role-hoist <bool>     Separate member group (true/false)
   -m, --admin-role-mentionable <bool>  Allow mentions (true/false)
+      --json                        Print one JSON result on stdout
       --dry-run                     Preview locally without a token
       --help                        Show help
   -V, --version                     Show version`;
@@ -37,6 +38,7 @@ export function parseOptions(args: string[], envToken?: string) {
   const { values } = parseArgs({
     args,
     options: {
+      json: { type: 'boolean', default: false },
       'dry-run': { type: 'boolean' },
       help: { type: 'boolean' },
       version: { type: 'boolean', short: 'V' },
@@ -90,10 +92,10 @@ export function parseOptions(args: string[], envToken?: string) {
     },
   };
 
-  if (values['dry-run']) return { action: 'preview' as const, plan };
+  if (values['dry-run']) return { action: 'preview' as const, json: values.json, plan };
   const token = (values['bot-token'] ?? envToken)?.trim();
   if (!token) throw new Error('Set DISCORD_BOT_TOKEN or supply --bot-token.');
-  return { action: 'setup' as const, token, plan };
+  return { action: 'setup' as const, json: values.json, token, plan };
 }
 
 export type Plan = Extract<ReturnType<typeof parseOptions>, { action: 'setup' }>['plan'];
