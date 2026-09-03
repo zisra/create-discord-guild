@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { version } from './version.ts';
 
 const base = 'https://discord.com/api/v10';
@@ -19,7 +20,7 @@ export function discord(token: string, send = fetch) {
     signal?: AbortSignal,
   ): Promise<T> {
     const timeout = AbortSignal.timeout(15_000);
-    const response = await send(base + path, {
+    const init: RequestInit = {
       method,
       headers: {
         Authorization: `Bot ${token}`,
@@ -29,14 +30,26 @@ export function discord(token: string, send = fetch) {
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
       redirect: 'error',
-    });
-    if (!response.ok) {
+    };
+
+    // Retry only explicit rate limits. Replaying an ambiguous POST could duplicate a role.
+    for (let attempt = 0; ; attempt++) {
+      const response = await send(base + path, init);
+      if (response.ok) {
+        if (method === 'PUT' && response.status === 204) return undefined as T;
+        return response.json();
+      }
       const error = await response.json().catch(() => null);
+      const delay = error?.retry_after;
+      if (response.status === 429 && attempt < 2 && typeof delay === 'number'
+          && delay >= 0 && delay <= 5) {
+        await sleep(Math.ceil(delay * 1000), undefined, { signal: init.signal! });
+        continue;
+      }
       const message = typeof error?.message === 'string' ? error.message : 'Request failed';
-      throw new DiscordError(response.status, message.replaceAll(token, '[redacted]'), error?.code);
+      const code = typeof error?.code === 'number' ? error.code : undefined;
+      throw new DiscordError(response.status, message.replaceAll(token, '[redacted]'), code);
     }
-    if (method === 'PUT' && response.status === 204) return undefined as T;
-    return response.json();
   };
 }
 
