@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { DiscordError, type Request } from './discord.ts';
-import type { Plan } from './options.ts';
+import { snowflake, type Plan } from './options.ts';
 
 interface Role {
   id: string;
@@ -11,6 +11,7 @@ interface Role {
 
 interface Guild {
   roles: Role[];
+  features: string[];
   id: string;
   name: string;
   owner_id: string;
@@ -63,13 +64,21 @@ async function waitForMember(request: Request, path: string, seconds: number) {
   }
 }
 
+function administratorId(guild: Guild, role?: Role) {
+  if (!role || role.managed || role.id === guild.id || !(BigInt(role.permissions) & 8n)) {
+    throw new Error('Expected an unmanaged administrator role. Check bot permissions and role ID.');
+  }
+  return snowflake(role.id, 'admin-role-id');
+}
+
 function checkRole(guild: Guild, role: Plan['role']) {
   if (role.id) {
-    const match = guild.roles.find(r => r.id === role.id);
-    if (!match || match.managed || match.id === guild.id || !(BigInt(match.permissions) & 8n)) {
-      throw new Error('Choose an unmanaged administrator role in this server.');
-    }
-  } else if (guild.roles.some(r => r.name === role.name)) {
+    return administratorId(guild, guild.roles.find(r => r.id === role.id));
+  }
+  if (role.unicode_emoji && !guild.features.includes('ROLE_ICONS')) {
+    throw new Error('This server does not support role icons. Omit --admin-role-emoji.');
+  }
+  if (guild.roles.some(r => r.name === role.name)) {
     throw new Error('Role name already exists. Set --admin-role-id to reuse it or choose another name.');
   }
 }
@@ -81,8 +90,8 @@ export async function setup(plan: Plan, request: Request, showInvite: (url: stri
     throw new Error('Server does not match the requested ID and name.');
   }
 
-  checkRole(guild, plan.role);
-  const ownerId = plan.ownerId ?? guild.owner_id;
+  const existingId = checkRole(guild, plan.role);
+  const ownerId = plan.ownerId ?? snowflake(guild.owner_id, 'owner-id');
   const memberPath = `${path}/members/${ownerId}`;
   let member = await lookup(request, memberPath);
   if (!member) {
@@ -91,7 +100,8 @@ export async function setup(plan: Plan, request: Request, showInvite: (url: stri
   }
   if (member.user.id !== ownerId) throw new Error('Unexpected member returned by Discord.');
 
-  const roleId = plan.role.id ?? (await request<Role>('POST', `${path}/roles`, plan.role)).id;
+  const roleId = existingId ?? administratorId(guild,
+    await request<Role>('POST', `${path}/roles`, plan.role));
   const assigned = !member.roles.includes(roleId);
   if (assigned) {
     try {

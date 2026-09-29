@@ -76,6 +76,11 @@ export function parseOptions(args: string[], envToken?: string) {
   if (!name || name.length > 100) throw new Error('Use a role name of 1–100 characters.');
   if (!/^#?[\da-f]{6}$/i.test(color)) throw new Error('Use a role color like #99AAB5.');
 
+  const emoji = values['admin-role-emoji'];
+  if (emoji !== undefined && !/^\p{RGI_Emoji}$/v.test(emoji)) {
+    throw new Error('Use a single Unicode emoji for --admin-role-emoji.');
+  }
+
   const plan = {
     guildId,
     channelId: channelId === undefined ? undefined : snowflake(channelId, 'channel-id'),
@@ -86,7 +91,7 @@ export function parseOptions(args: string[], envToken?: string) {
       name,
       permissions: '8',
       colors: { primary_color: Number.parseInt(color.replace('#', ''), 16) },
-      unicode_emoji: values['admin-role-emoji'],
+      unicode_emoji: emoji,
       hoist: boolean(values['admin-role-hoist'], 'admin-role-hoist'),
       mentionable: boolean(values['admin-role-mentionable'], 'admin-role-mentionable'),
     },

@@ -7,7 +7,7 @@ import { setup } from '../src/setup.ts';
 const guildId = '111111111111111111';
 const ownerId = '222222222222222222';
 const roleId = '333333333333333333';
-const guild = { id: guildId, owner_id: ownerId, name: 'Example', roles: [] };
+const guild = { id: guildId, owner_id: ownerId, name: 'Example', roles: [], features: [] };
 const member = { user: { id: ownerId }, roles: [] };
 
 function plan(...args: string[]) {
@@ -30,7 +30,7 @@ function mock(...responses: unknown[]) {
 }
 
 test('sets up the server owner using the newly created role ID', async () => {
-  const { calls, request } = mock(guild, member, { id: roleId }, null);
+  const { calls, request } = mock(guild, member, admin, null);
   await setup(plan(), request, assert.fail);
   assert.deepEqual(calls, [
     `GET /guilds/${guildId}`,
@@ -51,7 +51,7 @@ const absent = () => Response.json({ code: 10007 }, { status: 404 });
 test('issues a single-use invite and waits for the specified user before creating a role', async () => {
   const channel = '444444444444444444';
   const { calls, request } = mock(guild, absent(), [{ id: channel, type: 0 }],
-    { code: 'example' }, member, { id: roleId }, null);
+    { code: 'example' }, member, admin, null);
   const invites: string[] = [];
   await setup(plan('--channel-id', channel), request, url => invites.push(url));
   assert.deepEqual(invites, ['https://discord.gg/example']);
@@ -86,4 +86,17 @@ test('rejects name collisions and unsuitable roles before creating invites', asy
 test('reports the created role ID if assignment fails', async () => {
   const { request } = mock(guild, member, admin, new Response(null, { status: 403 }));
   await assert.rejects(setup(plan(), request, assert.fail), new RegExp('--admin-role-id ' + roleId));
+});
+
+test('checks role icon support before writing', async () => {
+  const { request, calls } = mock(guild);
+  await assert.rejects(setup(plan('-e', '🌻'), request, assert.fail), /role icons/);
+  assert.equal(calls.length, 1);
+  assert.throws(() => plan('-e', 'not an emoji'), /Unicode emoji/);
+});
+
+test('never assigns a role returned without administrator permission', async () => {
+  const { request, calls } = mock(guild, member, { ...admin, permissions: '0' });
+  await assert.rejects(setup(plan(), request, assert.fail), /permissions/);
+  assert.ok(calls.every(call => !call.startsWith('PUT')));
 });
