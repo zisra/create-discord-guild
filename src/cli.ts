@@ -15,16 +15,23 @@ async function main() {
     console.log('Dry run. No Discord requests will be made.');
     console.log(`Server: ${guildId}${guildName ? ` (${guildName})` : ''}`);
     console.log(`Recipient: ${ownerId ?? 'server owner'}`);
-    console.log(`If absent: issue a single-use invite in ${channelId ?? 'the first text channel'} for ${timeout}s.`);
-    console.log(role.id ? `Reuse administrator role ${role.id}.`
-      : `Create administrator role: ${JSON.stringify(role, null, 2)}`);
+    console.log(
+      `If absent: issue a single-use invite in ${channelId ?? 'the first text channel'} for ${timeout}s.`,
+    );
+    console.log(
+      role.id
+        ? `Reuse administrator role ${role.id}.`
+        : `Create administrator role: ${JSON.stringify(role, null, 2)}`,
+    );
     return;
   }
   const result = await setup(options.plan, discord(options.token), (url) => {
     console.error(`Single-use invite: ${url} (waiting up to ${options.plan.timeout}s)`);
   });
   if (options.json) return console.log(JSON.stringify(result));
-  console.log(`Member ${result.ownerId} ${result.assigned ? 'received' : 'already has'} role ${result.roleId} in server ${result.guildId}.`);
+  console.log(
+    `Member ${result.ownerId} ${result.assigned ? 'received' : 'already has'} role ${result.roleId} in server ${result.guildId}.`,
+  );
 }
 
 try {

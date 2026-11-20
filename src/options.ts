@@ -68,7 +68,10 @@ export function parseOptions(args: string[], envToken?: string) {
     throw new Error('Use a --timeout between 1 and 604800 seconds.');
   }
   const roleId = values['admin-role-id'];
-  if (roleId && Object.keys(values).some(key => key.startsWith('admin-role-') && key !== 'admin-role-id')) {
+  if (
+    roleId &&
+    Object.keys(values).some((key) => key.startsWith('admin-role-') && key !== 'admin-role-id')
+  ) {
     throw new Error('Role customization cannot be combined with --admin-role-id.');
   }
   const name = (values['admin-role-name'] ?? 'Admin').trim();
@@ -87,14 +90,17 @@ export function parseOptions(args: string[], envToken?: string) {
     timeout,
     guildName: values['guild-name'],
     ownerId: ownerId === undefined ? undefined : snowflake(ownerId, 'owner-id'),
-    role: roleId !== undefined ? { id: snowflake(roleId, 'admin-role-id') } : {
-      name,
-      permissions: '8',
-      colors: { primary_color: Number.parseInt(color.replace('#', ''), 16) },
-      unicode_emoji: emoji,
-      hoist: boolean(values['admin-role-hoist'], 'admin-role-hoist'),
-      mentionable: boolean(values['admin-role-mentionable'], 'admin-role-mentionable'),
-    },
+    role:
+      roleId !== undefined
+        ? { id: snowflake(roleId, 'admin-role-id') }
+        : {
+            name,
+            permissions: '8',
+            colors: { primary_color: Number.parseInt(color.replace('#', ''), 16) },
+            unicode_emoji: emoji,
+            hoist: boolean(values['admin-role-hoist'], 'admin-role-hoist'),
+            mentionable: boolean(values['admin-role-mentionable'], 'admin-role-mentionable'),
+          },
   };
 
   if (values['dry-run']) return { action: 'preview' as const, json: values.json, plan };

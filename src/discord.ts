@@ -41,8 +41,13 @@ export function discord(token: string, send = fetch) {
       }
       const error = await response.json().catch(() => null);
       const delay = error?.retry_after;
-      if (response.status === 429 && attempt < 2 && typeof delay === 'number'
-          && delay >= 0 && delay <= 5) {
+      if (
+        response.status === 429 &&
+        attempt < 2 &&
+        typeof delay === 'number' &&
+        delay >= 0 &&
+        delay <= 5
+      ) {
         await sleep(Math.ceil(delay * 1000), undefined, { signal: init.signal! });
         continue;
       }

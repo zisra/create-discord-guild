@@ -10,7 +10,10 @@
     "start": "node src/cli.ts",
     "build": "tsc -p tsconfig.build.json && node --input-type=module -e \"import { chmodSync } from 'node:fs'; chmodSync('dist/cli.js', 0o755)\"",
     "typecheck": "tsc",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "format": "prettier --write src test",
+    "check": "prettier --check src test && pnpm typecheck && pnpm test",
+    "prepack": "pnpm build"
   },
   "license": "MIT",
   "repository": {
@@ -24,6 +27,7 @@
   "packageManager": "pnpm@12.26.0",
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "prettier": "^3.10.3",
     "typescript": "~5.9.3"
   },
   "engines": {
@@ -31,5 +35,9 @@
   },
   "files": [
     "dist"
-  ]
+  ],
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 100
+  }
 }

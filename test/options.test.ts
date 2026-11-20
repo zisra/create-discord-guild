@@ -16,8 +16,14 @@ test('parses role settings and keeps the token outside the plan', () => {
 });
 
 test('rejects invalid inputs before setup', () => {
-  for (const args of [['-g', '0'], ['-i', '18446744073709551616'], ['-c', 'abcxyz'],
-    ['-h', 'no'], ['-r', '   '], ['--unknown']]) {
+  for (const args of [
+    ['-g', '0'],
+    ['-i', '18446744073709551616'],
+    ['-c', 'abcxyz'],
+    ['-h', 'no'],
+    ['-r', '   '],
+    ['--unknown'],
+  ]) {
     assert.throws(() => parseOptions([...guild, ...args], 'secret'));
   }
   assert.throws(() => parseOptions(guild), /DISCORD_BOT_TOKEN/);
